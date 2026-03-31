@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monetag Auto-Bot System</title>
+    <style>
+        :root {
+            --matrix-green: #00ff41;
+            --bg-black: #050505;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--matrix-green);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .bot-box {
+            border: 1px solid var(--matrix-green);
+            padding: 25px;
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            background: rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
+        }
+
+        .terminal {
+            text-align: left;
+            font-size: 13px;
+            background: #000;
+            padding: 10px;
+            height: 80px;
+            overflow-y: hidden;
+            margin-bottom: 15px;
+            border: 1px solid #222;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #111;
+            margin: 15px 0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #fill {
+            width: 0%;
+            height: 100%;
+            background: var(--matrix-green);
+            transition: width 0.1s linear;
+        }
+
+        .status { font-weight: bold; margin-bottom: 5px; }
+        .blink { animation: blinker 1.2s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="bot-box">
+    <div class="status">SYSTEM STATUS: <span class="blink">RUNNING</span></div>
+    <div class="terminal" id="log-window">
+        > Initializing bot...<br>
+        > Target Zone: 10812639
+    </div>
+
+    <div id="msg">PREPARING ADS...</div>
+    <div class="progress-bar"><div id="fill"></div></div>
+    <div id="timer" style="font-size: 28px;">07</div>
+</div>
+
+<!-- Tumi je script-ti diyecho sheta ekhane dynamically load hobe -->
+<script>
+    const logWindow = document.getElementById('log-window');
+    const fill = document.getElementById('fill');
+    const timer = document.getElementById('timer');
+    const msg = document.getElementById('msg');
+
+    // Tomar deya Zone Details
+    const zoneId = '10812639';
+    const sdkName = 'show_10812639';
+
+    function addLog(text) {
+        logWindow.innerHTML += `> ${text}<br>`;
+        logWindow.scrollTop = logWindow.scrollHeight;
+    }
+
+    // Script Injection Logic
+    function loadMonetag() {
+        return new Promise((resolve) => {
+            addLog("Injecting Monetag SDK...");
+            const s = document.createElement('script');
+            s.src = '//libtl.com/sdk.js';
+            s.setAttribute('data-zone', zoneId);
+            s.setAttribute('data-sdk', sdkName);
+            s.onload = () => {
+                addLog("SDK Loaded successfully.");
+                resolve();
+            };
+            s.onerror = () => {
+                addLog("Error loading script.");
+                resolve();
+            };
+            document.head.appendChild(s);
+        });
+    }
+
+    async function startProcess() {
+        let count = 7;
+        const interval = setInterval(() => {
+            count--;
+            timer.innerText = count < 10 ? `0${count}` : count;
+            fill.style.width = ((7 - count) / 7 * 100) + '%';
+
+            if (count <= 0) {
+                clearInterval(interval);
+                executeAds();
+            }
+        }, 1000);
+    }
+
+    async function executeAds() {
+        msg.innerText = "EXECUTING ADS...";
+        msg.style.color = "#ff4141";
+        
+        await loadMonetag();
+
+        // Ad trigger kora
+        if (typeof window[sdkName] === 'function') {
+            addLog("Triggering Interstitial...");
+            try { window[sdkName]('interstitial', {}); } catch(e) {}
+        } else {
+            addLog("SDK function not found.");
+        }
+
+        // Auto reload logic
+        let reloadIn = 10;
+        addLog(`System reboot in ${reloadIn}s...`);
+        
+        const reloadInterval = setInterval(() => {
+            reloadIn--;
+            timer.innerText = reloadIn;
+            if (reloadIn <= 0) {
+                location.reload(); // Automatically refreshes the page
+            }
+        }, 1000);
+    }
+
+    window.onload = startProcess;
+</script>
+
+</body>
+</html>
